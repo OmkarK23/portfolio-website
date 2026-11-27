@@ -72,6 +72,9 @@
 <body>
 
     <div id="space-bg" aria-hidden="true">
+        <div class="aurora-blob aurora-1"></div>
+        <div class="aurora-blob aurora-2"></div>
+        <div class="aurora-blob aurora-3"></div>
         <svg id="constellations" xmlns="http://www.w3.org/2000/svg"></svg>
     </div>
 
@@ -174,7 +177,7 @@
                     <div class="hero-stat-label">Years experience</div>
                 </div>
                 <div class="hero-stat">
-                    <div class="hero-stat-num" id="statProjects">9</div>
+                    <div class="hero-stat-num" id="statProjects">10</div>
                     <div class="hero-stat-label">Projects built</div>
                 </div>
                 <div class="hero-stat">
@@ -1923,7 +1926,7 @@
             }, delay);
         }
         rollStat('statYears', '2+', 700);
-        rollStat('statProjects', '9', 800);
+        rollStat('statProjects', '10', 800);
         rollStat('statCerts', '7', 900);
 
         // Space background: twinkling starfield + constellation lines
@@ -2329,6 +2332,59 @@
                 setTimeout(function () { signal.remove(); }, 650);
             });
         });
+
+        // Depth pass: cursor-tilt on cards, skipped on touch devices and reduced motion
+        var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var hasFinePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+        if (!reduceMotion && hasFinePointer) {
+            var tiltEls = document.querySelectorAll('.flip-card, .mission-header, .cert-box, .edu-console, .rec-card');
+            tiltEls.forEach(function (el) {
+                var maxDeg = 6;
+                el.addEventListener('mousemove', function (e) {
+                    var rect = el.getBoundingClientRect();
+                    var px = (e.clientX - rect.left) / rect.width;
+                    var py = (e.clientY - rect.top) / rect.height;
+                    var rx = (0.5 - py) * maxDeg * 2;
+                    var ry = (px - 0.5) * maxDeg * 2;
+                    el.style.transform = 'perspective(700px) translateY(-4px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg)';
+                });
+                el.addEventListener('mouseleave', function () {
+                    el.style.transform = '';
+                });
+            });
+        }
+
+        // Depth pass: slow parallax drift on the starfield/constellation layer
+        if (!reduceMotion) {
+            var constellationLayer = document.getElementById('constellations');
+            var ticking = false;
+            window.addEventListener('scroll', function () {
+                if (!ticking) {
+                    window.requestAnimationFrame(function () {
+                        var y = window.scrollY || window.pageYOffset;
+                        if (constellationLayer) {
+                            constellationLayer.style.transform = 'translateY(' + (y * 0.04) + 'px)';
+                        }
+                        ticking = false;
+                    });
+                    ticking = true;
+                }
+            }, { passive: true });
+        }
+
+        // Depth pass: one cinematic focus-pull on the hero at load
+        var heroCenter = document.querySelector('.hero-content');
+        if (heroCenter && !reduceMotion) {
+            heroCenter.style.filter = 'blur(6px)';
+            heroCenter.style.transform = 'scale(1.03)';
+            heroCenter.style.opacity = '0';
+            requestAnimationFrame(function () {
+                heroCenter.style.transition = 'filter 1s cubic-bezier(0.22, 1, 0.36, 1), transform 1s cubic-bezier(0.22, 1, 0.36, 1), opacity 1s ease';
+                heroCenter.style.filter = 'blur(0px)';
+                heroCenter.style.transform = 'scale(1)';
+                heroCenter.style.opacity = '1';
+            });
+        }
     })();
 </script>
 
